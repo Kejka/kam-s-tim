@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kam s tím? – třídění odpadu</title>
+<meta name="theme-color" content="#1f7a3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kam s tím?">
+<style>
+  :root { --bg:#f4f6f3; --card:#fff; --ink:#1b1f1c; --muted:#5f6b63; --accent:#1f7a3a; --line:#dfe5df; --sel:#1f7a3a; }
+  :root[data-theme=dark] { --bg:#121513; --card:#1c211e; --ink:#e9eee9; --muted:#9aa79f; --line:#2c342f; --accent:#4cbf6c; --sel:#4cbf6c; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) { --bg:#121513; --card:#1c211e; --ink:#e9eee9; --muted:#9aa79f; --line:#2c342f; --accent:#4cbf6c; --sel:#4cbf6c; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: calc(14px + env(safe-area-inset-top)) 16px 10px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size: 22px; margin:0; flex:1; }
+  header button { background:none; border:none; color:var(--muted); font-size:22px; padding:6px; cursor:pointer; }
+  main { padding: 0 12px 220px; max-width: 760px; margin: 0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .scan { display:flex; gap:10px; }
+  .btn { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; border:none; border-radius:14px; padding:14px; font-size:17px; font-weight:600; cursor:pointer; }
+  .btn.primary { background:var(--accent); color:#fff; }
+  .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .btn svg { width:24px; height:24px; }
+  .hint { color:var(--muted); font-size:14px; margin:8px 2px 0; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:18px 4px 8px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap:8px; }
+  .sym { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:6px 4px 8px; text-align:center; cursor:pointer; user-select:none; color:var(--ink); font:inherit; }
+  .sym svg { width:64px; height:64px; display:block; margin:0 auto; color:var(--ink); }
+  .sym .lbl { font-size:12px; color:var(--muted); line-height:1.2; margin-top:2px; min-height:2.4em; }
+  .sym[aria-pressed="true"] { border-color:var(--sel); background: color-mix(in srgb, var(--sel) 12%, var(--card)); }
+  .sym[aria-pressed="true"] .lbl { color:var(--ink); }
+  .filter { width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-size:16px; }
+  /* výsledek */
+  #vysledek { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); box-shadow:0 -6px 24px rgba(0,0,0,.12); padding:12px 14px calc(12px + env(safe-area-inset-bottom)); max-height:62vh; overflow:auto; transform: translateY(110%); transition: transform .25s ease; z-index:5; }
+  #vysledek.open { transform:none; }
+  .res-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .res-head .chips { flex:1; display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { font-size:13px; border:1px solid var(--line); border-radius:99px; padding:3px 8px; }
+  .x { background:none; border:none; color:var(--muted); font-size:14px; cursor:pointer; padding:6px; }
+  .bin-row { display:flex; gap:14px; align-items:center; padding:8px 0; }
+  .bin-row + .bin-row { border-top:1px dashed var(--line); }
+  .bin-row svg { width:64px; height:76px; flex:none; }
+  .bin-row .t { font-size:19px; font-weight:700; }
+  .bin-row .s { font-size:14px; color:var(--muted); }
+  .cast { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); margin:10px 0 0; }
+  .tip { font-size:14px; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius:10px; padding:8px 10px; margin-top:6px; }
+  .warn { font-size:14px; background: color-mix(in srgb, #d62828 12%, transparent); border-radius:10px; padding:8px 10px; margin-top:6px; }
+  .photo { display:flex; gap:10px; align-items:center; margin-bottom:8px; }
+  .photo img { width:64px; height:64px; object-fit:cover; border-radius:10px; }
+  .spinner { width:22px; height:22px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation: sp 1s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  /* co kam */
+  details.bin { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:8px; }
+  details.bin summary { display:flex; align-items:center; gap:12px; padding:10px 12px; cursor:pointer; list-style:none; font-weight:600; }
+  details.bin summary::-webkit-details-marker { display:none; }
+  details.bin summary svg { width:32px; height:38px; flex:none; }
+  details.bin .body { padding:0 14px 12px 56px; font-size:14px; }
+  details.bin .body b { display:block; margin-top:6px; }
+  dialog { border:none; border-radius:16px; background:var(--card); color:var(--ink); max-width:520px; width:calc(100% - 24px); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog input { width:100%; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font-size:15px; }
+  footer { color:var(--muted); font-size:12px; text-align:center; padding:16px; }
+  footer a { color:inherit; }
+</style>
+</head>
+<body>
+<header>
+  <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><use href="#ikona-app"/></svg>
+  <h1>Kam s tím?</h1>
+</header>
+
+<main>
+  <section class="card">
+    <div class="scan">
+      <button class="btn primary" id="btnFoto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Vyfotit symbol
+      </button>
+    </div>
+    <input type="file" id="fotoInput" accept="image/*" capture="environment" hidden>
+    <p class="hint">Vyfoť zblízka značku na obalu (číslo a zkratku jako 05 PP, PET, C/PAP 84). Rozpoznává se přímo v telefonu, zdarma a bez internetu. Když se to nepovede, klepni níže na jeden či více symbolů.</p>
+  </section>
+
+  <input class="filter" id="filtr" type="search" placeholder="Hledat: číslo, zkratka nebo věc (např. 5, PP, jogurt)">
+  <div id="seznam"></div>
+
+  <h2>Co kam patří (Rosice a okolí, KTS)</h2>
+  <div id="nadoby"></div>
+
+  <footer>
+    Pravidla: Rosice u Brna a okolí, svoz KTS EKOLOGIE. Žluté nádoby se dotřiďují na lince SAKO Brno,
+    proto do nich patří plasty, kovy i nápojové kartony. V jiné obci si pravidla ověř.
+  </footer>
+</main>
+
+<section id="vysledek" aria-live="polite"></section>
+
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="ikona-app" viewBox="0 0 64 64">
+    <rect x="14" y="16" width="36" height="42" rx="5" fill="#2E9B47"/>
+    <rect x="10" y="10" width="44" height="8" rx="3" fill="#1f7a3a"/>
+    <rect x="27" y="5" width="10" height="6" rx="2" fill="#1f7a3a"/>
+    <path d="M32 26l7 12h-14z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<script src="data.js"></script>
+<script src="rozpoznani.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

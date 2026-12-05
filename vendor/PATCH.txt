@@ -1,0 +1,3 @@
+worker.min.js (tesseract.js 7.0.0) je upravený na jednom místě:
+při předání jazykových dat jako objektu {code, data} knihovna inicializovala jazyk
+podle "t.data" místo "t.code" (chyba v src/worker-script/index.js). Opraveno na t.code.
